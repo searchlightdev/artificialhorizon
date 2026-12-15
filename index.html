@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artificial Horizon: spoken traffic and airspace calls for light aircraft</title>
+<meta name="description" content="Artificial Horizon is a small box that calls out nearby traffic, airspace and weather frequencies over your intercom, and waits for the radio to go quiet before it speaks.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=B612:ital,wght@0,400;0,700;1,400&family=B612+Mono&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --sky:#2E6BB0;
+    --earth:#6B4423;
+    --earth-deep:#4E3019;
+    --line:#F6F4EE;
+    --amber:#F2A900;
+    --ink:#000;
+    --measure:34em;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{font-size:18px}
+  body{font-family:"B612",system-ui,sans-serif;color:var(--line);background:var(--earth-deep);line-height:1.5;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  :focus-visible{outline:3px solid var(--amber);outline-offset:3px}
+  .wrap{max-width:62rem;margin:0 auto}
+  section{padding:clamp(3.5rem,9vw,7rem) 6vw}
+  h2{font-size:clamp(1.8rem,3.6vw,2.8rem);line-height:1.1;font-weight:700;max-width:18em}
+  .lede{max-width:var(--measure);margin-top:1rem;font-size:1.05rem}
+
+  /* ---------- Hero: the page is the instrument ---------- */
+  .hero{position:relative;height:100svh;min-height:560px;overflow:hidden;background:var(--earth);padding:0}
+  .horizon{position:absolute;inset:-60%;transform-origin:50% 50%;transform:rotate(-14deg) translateY(4%);
+    animation:level 2.6s cubic-bezier(.22,.9,.26,1) .3s forwards}
+  .horizon .sky{position:absolute;left:0;right:0;top:0;height:50%;background:var(--sky)}
+  .horizon .ground{position:absolute;left:0;right:0;bottom:0;height:50%;background:var(--earth)}
+  .horizon .rule{position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1.5px;background:var(--line)}
+  .ladder{position:absolute;left:50%;top:50%}
+  .ladder i{position:absolute;left:0;height:2px;background:var(--line);opacity:.7;transform:translateX(-50%)}
+  @keyframes level{to{transform:rotate(0deg) translateY(0)}}
+  .aircraft{position:absolute;left:50%;top:50%;width:min(46vw,360px);transform:translate(-50%,-50%);pointer-events:none}
+  .hero-copy{position:absolute;left:0;right:0;padding:0 6vw;text-align:center}
+  .hero h1{top:0;bottom:50%;display:flex;align-items:flex-end;justify-content:center;padding-bottom:clamp(3.5rem,9vh,6rem);
+    font-weight:700;font-size:clamp(2.6rem,7.5vw,6.2rem);line-height:1;letter-spacing:-.01em}
+  .hero .sub{top:50%;padding-top:clamp(3.5rem,9vh,6rem);font-size:clamp(1rem,1.6vw,1.25rem)}
+  .hero .sub p{max-width:28em;margin:0 auto}
+  .scroll-cue{position:absolute;left:50%;bottom:1.5rem;transform:translateX(-50%);font-family:"B612 Mono",monospace;font-size:.75rem;opacity:.75;text-decoration:none}
+
+  /* ---------- What you'll hear ---------- */
+  .hear{background:var(--sky)}
+  .calls{list-style:none;margin-top:3rem;border-top:2px solid var(--line)}
+  .call{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:1rem 3rem;padding:1.6rem 0;border-bottom:1px solid rgba(246,244,238,.35);align-items:baseline}
+  .call q{font-size:clamp(1.15rem,2.1vw,1.55rem);line-height:1.3;quotes:"\201C" "\201D";display:block;padding-left:1.6rem;position:relative}
+  .call q::before{content:open-quote}
+  .call q::after{content:close-quote}
+  .cue{position:absolute;left:0;top:.45em;width:.7rem;height:.7rem}
+  .cue.info{border-radius:50%;background:var(--line)}
+  .cue.warn{width:0;height:0;border-left:.42rem solid transparent;border-right:.42rem solid transparent;border-bottom:.72rem solid var(--amber);top:.38em}
+  .call p{font-size:.92rem;opacity:.9;max-width:26em}
+  .legend{display:flex;flex-wrap:wrap;gap:.6rem 2rem;margin-top:1.4rem;font-size:.85rem;opacity:.9}
+  .legend span{position:relative;padding-left:1.4rem}
+  .legend .cue{top:.3em}
+
+
+  .groups h3{font-size:1rem;font-weight:700;margin:3rem 0 0;padding-bottom:.6rem;color:var(--amber)}
+  .groups h3:first-child{margin-top:2.5rem}
+  .groups .calls{margin-top:0}
+  .ask{background:var(--earth-deep)}
+  .ask .lede{margin-top:0}
+  .qa{margin-top:1.8rem;max-width:var(--measure)}
+  .qa dt{font-weight:700;font-size:1.1rem;padding-top:1.2rem;border-top:1px solid rgba(246,244,238,.3)}
+  .qa dt::before{content:"You  ";font-family:"B612 Mono",monospace;font-weight:400;font-size:.75rem;color:var(--amber);white-space:pre}
+  .qa dd{margin:.5rem 0 1.2rem;opacity:.92}
+  .qa dd::before{content:"A.H.  ";font-family:"B612 Mono",monospace;font-size:.75rem;opacity:.75;white-space:pre}
+  .fine{font-size:.9rem;opacity:.85;max-width:var(--measure);margin-top:.4rem}
+
+  /* ---------- Radio etiquette ---------- */
+  .radio{background:var(--earth)}
+  .split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:3rem;align-items:start}
+  .rules{list-style:none;max-width:var(--measure);margin-top:1.4rem}
+  .rules li{padding:.9rem 0;border-top:1px solid rgba(246,244,238,.3)}
+  .rules li:last-child{border-bottom:1px solid rgba(246,244,238,.3)}
+  .radio .lede{margin-top:0}
+
+  /* ---------- Ground vs air ---------- */
+  .ground-air{background:var(--ink)}
+  .ga{display:grid;grid-template-columns:1fr 1fr;margin-top:2.5rem}
+  .ga > div{padding:1.6rem 2rem 1.8rem 0}
+  .ga > div + div{padding-left:2rem;border-left:3px solid var(--amber)}
+  .ga h3{font-size:1.15rem;margin-bottom:.8rem}
+  .ga ul{list-style:none}
+  .ga li{padding:.35rem 0;opacity:.92;max-width:28em}
+
+  /* ---------- After you land ---------- */
+  .after{background:var(--earth-deep)}
+  .after h3{font-size:1.15rem;margin:0 0 .6rem}
+  .after p{max-width:var(--measure)}
+  .after p + h3{margin-top:2rem}
+
+  /* ---------- Updates ---------- */
+  .updates{background:var(--sky);text-align:center}
+  .updates h2{margin:0 auto .8rem;font-size:clamp(1.5rem,2.8vw,2.1rem)}
+  .updates .lede{margin:0 auto 1.8rem}
+  .btn{display:inline-block;background:var(--amber);color:var(--ink);font:inherit;font-weight:700;text-decoration:none;padding:.95rem 1.7rem;border-radius:3px;border:0;cursor:pointer}
+  .btn:hover{background:#FFBE26}
+  .btn:disabled{opacity:.6;cursor:default}
+  .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .signup{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center;max-width:44rem;margin:0 auto}
+  .signup input{font:inherit;font-size:.95rem;padding:.9rem 1rem;border-radius:3px;border:2px solid var(--line);background:transparent;color:var(--line);flex:1 1 14rem;min-width:0}
+  .signup input::placeholder{color:rgba(246,244,238,.7)}
+  .signup .status{flex-basis:100%;margin:.6rem 0 0;min-height:1.5em}
+  .signup .status.error{color:#FFD9CF}
+  .signup .status.ok{color:var(--amber)}
+
+  footer{background:var(--ink);padding:2rem 6vw;font-size:.8rem;opacity:.85}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:1rem;justify-content:space-between}
+  footer p{max-width:40em}
+
+  @media (max-width:760px){
+    .split{grid-template-columns:1fr;gap:1.4rem}
+    .call{grid-template-columns:1fr;gap:.5rem}
+    .call p{padding-left:1.6rem}
+    .ga{grid-template-columns:1fr}
+    .ga > div{padding:1.4rem 0}
+    .ga > div + div{padding-left:1.2rem}
+    .aircraft{width:70vw}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .horizon{animation:none;transform:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero" aria-labelledby="title">
+  <div class="horizon" aria-hidden="true">
+    <div class="sky"></div>
+    <div class="ground"></div>
+    <div class="rule"></div>
+    <div class="ladder">
+      <i style="width:90px;top:-50px"></i>
+      <i style="width:40px;top:-25px"></i>
+      <i style="width:40px;top:25px"></i>
+      <i style="width:90px;top:50px"></i>
+    </div>
+  </div>
+  <svg class="aircraft" viewBox="0 0 360 60" aria-hidden="true">
+    <path d="M10 30 H120 L150 48 L180 30 L210 48 L240 30 H350" fill="none" stroke="#000" stroke-width="9" stroke-linecap="square"/>
+    <path d="M10 30 H120 L150 48 L180 30 L210 48 L240 30 H350" fill="none" stroke="#F2A900" stroke-width="5" stroke-linecap="square"/>
+    <circle cx="180" cy="30" r="5" fill="#F2A900" stroke="#000" stroke-width="2"/>
+  </svg>
+  <h1 id="title" class="hero-copy">Artificial Horizon</h1>
+  <div class="hero-copy sub">
+    <p>Spoken traffic and airspace calls for light aircraft, through the intercom you already wear.</p>
+  </div>
+  <a class="scroll-cue" href="#hear">What it sounds like ↓</a>
+</header>
+
+<main>
+  <section class="hear" id="hear" aria-labelledby="hear-title">
+    <div class="wrap">
+      <h2 id="hear-title">It talks like a controller, and only when it has something to say.</h2>
+      <p class="lede">These are real calls from the box. Short, in the order a pilot expects, with frequencies said the way you'd say them on the radio. Every call can be turned on or off.</p>
+
+      <div class="groups">
+        <h3>Traffic</h3>
+        <ul class="calls">
+          <li class="call">
+            <q><span class="cue warn" aria-hidden="true"></span>Traffic, two o'clock, one mile, five hundred above.</q>
+            <p>Another aircraft is within about a mile and a quarter and 1,200 feet of you, and closing.</p>
+          </li>
+          <li class="call">
+            <q><span class="cue warn" aria-hidden="true"></span>Emergency aircraft, nine o'clock, one mile.</q>
+            <p>Someone nearby is squawking 7500, 7600 or 7700.</p>
+          </li>
+        </ul>
+
+        <h3>Airspace and weather</h3>
+        <ul class="calls">
+          <li class="call">
+            <q><span class="cue info" aria-hidden="true"></span>Richmond Class Charlie airspace in fifteen miles, fourteen hundred to forty-two hundred. Contact Potomac Approach, twenty-six four.</q>
+            <p>Your track is heading into controlled airspace. You get the altitudes that matter and the frequency to call.</p>
+          </li>
+          <li class="call">
+            <q><span class="cue warn" aria-hidden="true"></span>Bravo above, floor fifteen hundred, one minute.</q>
+            <p>At your current climb, you'll reach the floor of the shelf above you in about a minute.</p>
+          </li>
+          <li class="call">
+            <q><span class="cue warn" aria-hidden="true"></span>TFR ahead, one minute.</q>
+            <p>Temporary flight restrictions come from the FAA before you take off. Entering or leaving the SFRA, FRZ or a TFR gets a call too.</p>
+          </li>
+          <li class="call">
+            <q><span class="cue info" aria-hidden="true"></span>Richmond, twenty miles. ATIS, nineteen fifteen.</q>
+            <p>Coming up on your destination or an airport you're about to overfly. Time to get the weather.</p>
+          </li>
+        </ul>
+
+        <h3>Your route</h3>
+        <ul class="calls">
+          <li class="call">
+            <q><span class="cue info" aria-hidden="true"></span>Route to Easton active.</q>
+            <p>Load a leg from your plan and it starts when you start to taxi.</p>
+          </li>
+          <li class="call">
+            <q><span class="cue info" aria-hidden="true"></span>Turn right heading two one four. Climb to four thousand five hundred. Next, Tappahannock.</q>
+            <p>Each waypoint gets the heading and altitude to set, timed so you can start the turn on time. Wander off course and it talks you back.</p>
+          </li>
+          <li class="call">
+            <q><span class="cue info" aria-hidden="true"></span>Top of descent. Twenty-six miles.</q>
+            <p>Worked out from your planned altitude and the field, so you arrive at pattern altitude without a dive.</p>
+          </li>
+        </ul>
+
+        <h3>Your engine</h3>
+        <ul class="calls">
+          <li class="call">
+            <q><span class="cue warn" aria-hidden="true"></span>Low power.</q>
+            <p>It hears engine RPM through the intercom and learns what a normal takeoff roll sounds like in your airplane. If you're down on power, you hear it before rotation.</p>
+          </li>
+          <li class="call">
+            <q><span class="cue warn" aria-hidden="true"></span>Check engine power.</q>
+            <p>An RPM drop in cruise or the climb that you didn't make on purpose.</p>
+          </li>
+          <li class="call">
+            <q><span class="cue info" aria-hidden="true"></span>Carb ice risk. Check carb heat.</q>
+            <p>For carbureted airplanes. It checks the temperature and dew point at your altitude against the FAA's carb icing chart, and reminds you again before you pull power for the descent.</p>
+          </li>
+        </ul>
+      </div>
+      <div class="legend" aria-hidden="true">
+        <span><i class="cue warn"></i>Starts with the warning tone</span>
+        <span><i class="cue info"></i>Starts with the softer information tone</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="ask" aria-labelledby="ask-title">
+    <div class="wrap split">
+      <h2 id="ask-title">Or just ask.</h2>
+      <div>
+        <p class="lede">Say "Horizon", or tap Talk on your phone, then ask. It answers out loud, after the frequency goes quiet.</p>
+        <dl class="qa">
+          <dt>Horizon, nearest airport.</dt>
+          <dd>St. Mary's County Regional, two whiskey six, bearing zero niner one, six miles. Runway one one, two niner, five thousand four hundred feet. CTAF twenty-three zero.</dd>
+          <dt>Horizon, direct to Lee.</dt>
+          <dd>Direct Lee, turn right heading zero one seven, thirty-nine miles, twenty minutes. Washington Class Bravo airspace in fourteen miles, thirty-five hundred to ten thousand. Contact Potomac Approach, nineteen eighty-five.</dd>
+          <dt>Horizon, mayday.</dt>
+          <dd>Mayday. Squawk seven seven zero zero. Guard, twenty-one five. Nearest, St. Mary's County Regional, bearing zero niner one, six miles. CTAF twenty-three zero.</dd>
+        </dl>
+        <p class="fine">It also answers "frequency for" any airport, "say altitude", and "cancel". Every answer reads the name back, and direct-to waits for you to say "confirm".</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="radio" aria-labelledby="radio-title">
+    <div class="wrap split">
+      <h2 id="radio-title">The radio always wins.</h2>
+      <div>
+        <p class="lede">Artificial Horizon listens to your intercom so it knows when to stay quiet.</p>
+        <ul class="rules">
+          <li>It won't start talking while ATC, a passenger or your push-to-talk is active.</li>
+          <li>If someone starts talking, it stops mid-sentence and drops anything it had lined up.</li>
+          <li>After waiting, it checks that a call still applies before saying it. Stale calls are thrown out.</li>
+          <li>Weather and frequency prompts wait for a real gap in the chatter.</li>
+          <li>If its traffic feed or GPS goes stale, it goes quiet instead of guessing.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="ground-air" aria-labelledby="ga-title">
+    <div class="wrap">
+      <h2 id="ga-title">The thinking happens on the ground. In the air, it follows rules.</h2>
+      <p class="lede">AI helps you get ready. Once you're rolling, nothing is generated: every word you hear was written, recorded and checked before the flight.</p>
+      <div class="ga">
+        <div>
+          <h3>Before the flight</h3>
+          <ul>
+            <li>Build your plan in the planner. Its AI can suggest callouts for your route, like a frequency change or a fuel tank switch, but only by filling in fixed templates, and every number is checked against FAA data.</li>
+            <li>Any new place names on your route are voiced and checked for pronunciation while you still have internet.</li>
+            <li>Airspace and frequencies update from the FAA every 28-day cycle. TFRs, METARs and winds aloft refresh before you go.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>In the air</h3>
+          <ul>
+            <li>Fixed rules decide when a call is due, from ADS-B traffic, GPS and the sound of your engine.</li>
+            <li>It plays the recording for that call. Same situation, same words, every time.</li>
+            <li>Voice commands are understood on the box itself, from a short list of words. No internet, nothing sent anywhere.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="after" aria-labelledby="after-title">
+    <div class="wrap split">
+      <h2 id="after-title">After you land</h2>
+      <div>
+        <h3>Every flight, saved</h3>
+        <p>Your track on the sectional, shaded by altitude, with the traffic that was around you and every call it made. Scrub through the flight and hear each call in the cockpit audio, with your engine RPM along the bottom. Bring in your ForeFlight logbook and track logs to fill in older flights.</p>
+        <h3>What's in the box</h3>
+        <p>An ADS-B receiver, a GPS and a small computer that plugs into your intercom. You set it up from your phone over its own Wi-Fi, and it can share its GPS position with ForeFlight.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="updates" aria-labelledby="updates-title">
+    <h2 id="updates-title">We're flying it now</h2>
+    <p class="lede">Artificial Horizon is in testing. Leave your email and we'll tell you when it's ready for your airplane.</p>
+    <form id="signup" class="signup" novalidate>
+      <label for="email" class="vh">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+      <label for="note" class="vh">What do you fly? (optional)</label>
+      <input id="note" name="note" type="text" placeholder="What do you fly? (optional)">
+      <button class="btn" id="submit" type="submit">Keep me posted</button>
+      <p id="form-status" class="status" role="status" aria-live="polite"></p>
+    </form>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>© 2026 Searchlight</span>
+    <p>Artificial Horizon is experimental and not certified. It is not a TCAS, TAWS, GPWS or navigation system, and it is no substitute for ATC or your own judgment.</p>
+  </div>
+</footer>
+
+<script>
+  // Same Azure Logic App as searchlight.dev's contact form.
+  const FORM_ENDPOINT = 'https://prod-18.eastus.logic.azure.com:443/workflows/6a0185d1993245d19db9e349da93dafd/triggers/When_a_HTTP_request_is_received/paths/invoke?api-version=2016-10-01&sp=%2Ftriggers%2FWhen_a_HTTP_request_is_received%2Frun&sv=1.0&sig=LB2npx2BOGRbLqEwW2MnUqJixAcJFIVRDhP24gzFrBQ';
+
+  document.getElementById('signup').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('submit');
+    const status = document.getElementById('form-status');
+    const email = document.getElementById('email').value.trim();
+    const note = document.getElementById('note').value.trim();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      status.textContent = 'Enter an email address so we can reach you.';
+      status.className = 'status error';
+      document.getElementById('email').focus();
+      return;
+    }
+    if (!FORM_ENDPOINT) {
+      status.textContent = "Sign-up isn't connected yet. Please try again soon.";
+      status.className = 'status error';
+      return;
+    }
+
+    btn.disabled = true; btn.textContent = 'Sending…';
+    try {
+      const res = await fetch(FORM_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, phone: '', name: 'Artificial Horizon sign-up', comments: '[Artificial Horizon] ' + (note || 'Wants updates'), source: 'artificialhorizon', date: new Date().toJSON().slice(0, 10) })
+      });
+      if (!res.ok) throw new Error();
+      status.textContent = "You're on the list. We'll be in touch.";
+      status.className = 'status ok';
+      e.target.reset();
+      btn.textContent = 'Signed up';
+    } catch {
+      status.textContent = "That didn't go through. Check your connection and try again.";
+      status.className = 'status error';
+      btn.disabled = false; btn.textContent = 'Keep me posted';
+    }
+  });
+</script>
+</body>
+</html>
