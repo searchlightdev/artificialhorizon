@@ -57,6 +57,14 @@
   .cue.info{border-radius:50%;background:var(--line)}
   .cue.warn{width:0;height:0;border-left:.42rem solid transparent;border-right:.42rem solid transparent;border-bottom:.72rem solid var(--amber);top:.38em}
   .call p{font-size:.92rem;opacity:.9;max-width:26em}
+  .call{grid-template-areas:"say why" "btn why"}
+  .call q{grid-area:say}
+  .call p{grid-area:why}
+  .play{grid-area:btn;justify-self:start;margin:.1rem 0 0 1.6rem;display:inline-flex;align-items:center;gap:.5rem;font:inherit;font-size:.8rem;color:var(--line);background:transparent;border:1.5px solid rgba(246,244,238,.6);border-radius:999px;padding:.3rem .8rem .3rem .55rem;cursor:pointer}
+  .play:hover{border-color:var(--line);background:rgba(246,244,238,.1)}
+  .play span{width:0;height:0;border-top:.32rem solid transparent;border-bottom:.32rem solid transparent;border-left:.5rem solid currentColor}
+  .play.on{background:var(--line);color:var(--sky);border-color:var(--line)}
+  .play.on span{width:.55rem;height:.55rem;border:0;background:currentColor}
   .legend{display:flex;flex-wrap:wrap;gap:.6rem 2rem;margin-top:1.4rem;font-size:.85rem;opacity:.9}
   .legend span{position:relative;padding-left:1.4rem}
   .legend .cue{top:.3em}
@@ -119,6 +127,7 @@
   @media (max-width:760px){
     .split{grid-template-columns:1fr;gap:1.4rem}
     .call{grid-template-columns:1fr;gap:.5rem}
+    .call{grid-template-areas:"say" "btn" "why"}
     .call p{padding-left:1.6rem}
     .ga{grid-template-columns:1fr}
     .ga > div{padding:1.4rem 0}
@@ -160,17 +169,19 @@
   <section class="hear" id="hear" aria-labelledby="hear-title">
     <div class="wrap">
       <h2 id="hear-title">It talks like a controller, and only when it has something to say.</h2>
-      <p class="lede">These are real calls from the box. Short, in the order a pilot expects, with frequencies said the way you'd say them on the radio. Every call can be turned on or off.</p>
+      <p class="lede">These are real calls from the box. Short, in the order a pilot expects, with frequencies said the way you'd say them on the radio. Every call can be turned on or off. Press Listen to hear the box itself.</p>
 
       <div class="groups">
         <h3>Traffic</h3>
         <ul class="calls">
           <li class="call">
             <q><span class="cue warn" aria-hidden="true"></span>Traffic, two o'clock, one mile, five hundred above.</q>
+            <button class="play" type="button" data-src="audio/traffic.wav" aria-label="Play: Traffic, two o&#39;clock, one mile, five hundred above."><span aria-hidden="true"></span>Listen</button>
             <p>Another aircraft is within about a mile and a quarter and 1,200 feet of you, and closing.</p>
           </li>
           <li class="call">
             <q><span class="cue warn" aria-hidden="true"></span>Emergency aircraft, nine o'clock, one mile.</q>
+            <button class="play" type="button" data-src="audio/emergency.wav" aria-label="Play: Emergency aircraft, nine o&#39;clock, one mile."><span aria-hidden="true"></span>Listen</button>
             <p>Someone nearby is squawking 7500, 7600 or 7700.</p>
           </li>
         </ul>
@@ -179,18 +190,22 @@
         <ul class="calls">
           <li class="call">
             <q><span class="cue info" aria-hidden="true"></span>Richmond Class Charlie airspace in fifteen miles, fourteen hundred to forty-two hundred. Contact Potomac Approach, twenty-six four.</q>
+            <button class="play" type="button" data-src="audio/richmond-charlie.wav" aria-label="Play: Richmond Class Charlie airspace in fifteen miles, fourteen hundred to forty-two hundred. Contact Potomac Approach, twenty-six four."><span aria-hidden="true"></span>Listen</button>
             <p>Your track is heading into controlled airspace. You get the altitudes that matter and the frequency to call.</p>
           </li>
           <li class="call">
             <q><span class="cue warn" aria-hidden="true"></span>Bravo above, floor fifteen hundred, one minute.</q>
+            <button class="play" type="button" data-src="audio/bravo-above.wav" aria-label="Play: Bravo above, floor fifteen hundred, one minute."><span aria-hidden="true"></span>Listen</button>
             <p>At your current climb, you'll reach the floor of the shelf above you in about a minute.</p>
           </li>
           <li class="call">
             <q><span class="cue warn" aria-hidden="true"></span>TFR ahead, one minute.</q>
+            <button class="play" type="button" data-src="audio/tfr-ahead.wav" aria-label="Play: TFR ahead, one minute."><span aria-hidden="true"></span>Listen</button>
             <p>Temporary flight restrictions come from the FAA before you take off. Entering or leaving the SFRA, FRZ or a TFR gets a call too.</p>
           </li>
           <li class="call">
             <q><span class="cue info" aria-hidden="true"></span>Richmond, twenty miles. ATIS, nineteen fifteen.</q>
+            <button class="play" type="button" data-src="audio/atis-richmond.wav" aria-label="Play: Richmond, twenty miles. ATIS, nineteen fifteen."><span aria-hidden="true"></span>Listen</button>
             <p>Coming up on your destination or an airport you're about to overfly. Time to get the weather.</p>
           </li>
         </ul>
@@ -199,14 +214,17 @@
         <ul class="calls">
           <li class="call">
             <q><span class="cue info" aria-hidden="true"></span>Route to Easton active.</q>
+            <button class="play" type="button" data-src="audio/route-active.wav" aria-label="Play: Route to Easton active."><span aria-hidden="true"></span>Listen</button>
             <p>Load a leg from your plan and it starts when you start to taxi.</p>
           </li>
           <li class="call">
             <q><span class="cue info" aria-hidden="true"></span>Turn right heading two one four. Climb to four thousand five hundred. Next, Tappahannock.</q>
+            <button class="play" type="button" data-src="audio/turn.wav" aria-label="Play: Turn right heading two one four. Climb to four thousand five hundred. Next, Tappahannock."><span aria-hidden="true"></span>Listen</button>
             <p>Each waypoint gets the heading and altitude to set, timed so you can start the turn on time. Wander off course and it talks you back.</p>
           </li>
           <li class="call">
             <q><span class="cue info" aria-hidden="true"></span>Top of descent. Twenty-six miles.</q>
+            <button class="play" type="button" data-src="audio/top-of-descent.wav" aria-label="Play: Top of descent. Twenty-six miles."><span aria-hidden="true"></span>Listen</button>
             <p>Worked out from your planned altitude and the field, so you arrive at pattern altitude without a dive.</p>
           </li>
         </ul>
@@ -223,6 +241,7 @@
           </li>
           <li class="call">
             <q><span class="cue info" aria-hidden="true"></span>Carb ice risk. Check carb heat.</q>
+            <button class="play" type="button" data-src="audio/carb-ice.wav" aria-label="Play: Carb ice risk. Check carb heat."><span aria-hidden="true"></span>Listen</button>
             <p>For carbureted airplanes. It checks the temperature and dew point at your altitude against the FAA's carb icing chart, and reminds you again before you pull power for the descent.</p>
           </li>
         </ul>
@@ -327,6 +346,23 @@
 </footer>
 
 <script>
+  // One shared player for the Listen buttons.
+  (() => {
+    const audio = new Audio();
+    audio.preload = 'none';
+    let current = null;
+    const reset = () => { if (current) { current.classList.remove('on'); current.lastChild.textContent = 'Listen'; } current = null; };
+    audio.addEventListener('ended', reset);
+    audio.addEventListener('error', reset);
+    document.querySelectorAll('.play').forEach(btn => btn.addEventListener('click', () => {
+      if (current === btn) { audio.pause(); reset(); return; }
+      reset();
+      audio.src = btn.dataset.src;
+      audio.currentTime = 0;
+      audio.play().then(() => { current = btn; btn.classList.add('on'); btn.lastChild.textContent = 'Stop'; }).catch(reset);
+    }));
+  })();
+
   // Same Azure Logic App as searchlight.dev's contact form.
   const FORM_ENDPOINT = 'https://prod-18.eastus.logic.azure.com:443/workflows/6a0185d1993245d19db9e349da93dafd/triggers/When_a_HTTP_request_is_received/paths/invoke?api-version=2016-10-01&sp=%2Ftriggers%2FWhen_a_HTTP_request_is_received%2Frun&sv=1.0&sig=LB2npx2BOGRbLqEwW2MnUqJixAcJFIVRDhP24gzFrBQ';
 
